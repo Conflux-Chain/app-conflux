@@ -1,11 +1,11 @@
 [package]
 name = "conflux"
-version = "2.2.2"
+version = "2.2.3"
 authors = ["Conflux Foundation"]
 edition = "2021"
 
 [dependencies]
-ledger_device_sdk = "1.30.0"
+ledger_device_sdk = "1.47.1"
 hex = { version = "0.4.3", default-features = false, features = ["serde", "alloc"] }
 # numtoa = "0.2.4"
 k256 = { version = "0.13.4", default-features = false, features = ["ecdsa"] }
@@ -28,6 +28,7 @@ curve = ["secp256k1"]
 flags = "0"
 path = ["44'/503'"]
 name = "Conflux"
+builtin_target = true
 
 [package.metadata.ledger.nanox]
 icon = "icons/cfx_14.gif"
@@ -45,4 +46,4 @@ icon = "icons/cfx_40.gif"
 icon = "icons/cfx_32.png"
 
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("apex_p", "stax", "flex", "nanos", "nanox", "nanosplus"))'] }
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ledger_device, values("apex_p", "stax", "flex", "nanox", "nanosplus"))'] }
