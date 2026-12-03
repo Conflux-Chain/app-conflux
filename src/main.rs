@@ -44,7 +44,7 @@ use handlers::{
 };
 use ledger_device_sdk::io::{ApduHeader, Comm, Reply, StatusWords};
 
-#[cfg(any(target_os = "nanosplus", target_os = "nanox"))]
+#[cfg(any(ledger_device = "nanosplus", ledger_device = "nanox"))]
 use ledger_device_sdk::io::Event;
 
 ledger_device_sdk::set_panic!(ledger_device_sdk::exiting_panic);
@@ -52,7 +52,11 @@ ledger_device_sdk::set_panic!(ledger_device_sdk::exiting_panic);
 // Required for using String, Vec, format!...
 extern crate alloc;
 
-#[cfg(any(target_os = "stax", target_os = "flex", target_os = "apex_p"))]
+#[cfg(any(
+    ledger_device = "stax",
+    ledger_device = "flex",
+    ledger_device = "apex_p"
+))]
 use ledger_device_sdk::nbgl::{init_comm, NbglReviewStatus, StatusType};
 
 // P2 for last APDU to receive.
@@ -151,7 +155,11 @@ impl TryFrom<ApduHeader> for Instruction {
     }
 }
 
-#[cfg(any(target_os = "stax", target_os = "flex", target_os = "apex_p"))]
+#[cfg(any(
+    ledger_device = "stax",
+    ledger_device = "flex",
+    ledger_device = "apex_p"
+))]
 fn show_status_and_home_if_needed(ins: &Instruction, tx_ctx: &mut TxContext, status: &AppSW) {
     let (show_status, status_type) = match (ins, status) {
         (
@@ -187,7 +195,11 @@ extern "C" fn sample_main() {
 
     let mut tx_ctx = TxContext::new();
 
-    #[cfg(any(target_os = "stax", target_os = "flex", target_os = "apex_p"))]
+    #[cfg(any(
+        ledger_device = "stax",
+        ledger_device = "flex",
+        ledger_device = "apex_p"
+    ))]
     {
         // Initialize reference to Comm instance for NBGL
         // API calls.
@@ -197,10 +209,14 @@ extern "C" fn sample_main() {
     }
 
     loop {
-        #[cfg(any(target_os = "stax", target_os = "flex", target_os = "apex_p"))]
+        #[cfg(any(
+            ledger_device = "stax",
+            ledger_device = "flex",
+            ledger_device = "apex_p"
+        ))]
         let ins: Instruction = comm.next_command();
 
-        #[cfg(any(target_os = "nanosplus", target_os = "nanox"))]
+        #[cfg(any(ledger_device = "nanosplus", ledger_device = "nanox"))]
         let ins = if let Event::Command(ins) = ui_menu_main(&mut comm) {
             ins
         } else {
@@ -217,7 +233,11 @@ extern "C" fn sample_main() {
                 sw
             }
         };
-        #[cfg(any(target_os = "stax", target_os = "flex", target_os = "apex_p"))]
+        #[cfg(any(
+            ledger_device = "stax",
+            ledger_device = "flex",
+            ledger_device = "apex_p"
+        ))]
         show_status_and_home_if_needed(&ins, &mut tx_ctx, &_status);
     }
 }
