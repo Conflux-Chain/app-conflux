@@ -14,9 +14,23 @@ pub mod sign_tx;
 
 // compute hash, sign, and write sig to common
 pub fn hash_sign_and_send(comm: &mut Comm, path: &Bip32Path, raw_data: &[u8]) -> Result<(), AppSW> {
+    hash_parts_sign_and_send(comm, path, &[raw_data])
+}
+
+// same as `hash_sign_and_send` for data split in several parts, without copying them together
+pub fn hash_parts_sign_and_send(
+    comm: &mut Comm,
+    path: &Bip32Path,
+    parts: &[&[u8]],
+) -> Result<(), AppSW> {
     let mut keccak256 = Keccak256::new();
     let mut message_hash: [u8; 32] = [0u8; 32];
-    let _ = keccak256.hash(raw_data, &mut message_hash);
+    for part in parts {
+        keccak256.update(part).map_err(|_| AppSW::TxHashFail)?;
+    }
+    keccak256
+        .finalize(&mut message_hash)
+        .map_err(|_| AppSW::TxHashFail)?;
 
     sign_and_send(comm, path, &message_hash)
 }

@@ -38,19 +38,20 @@ Status words tend to be similar to common [APDU responses](https://www.eftlab.co
 | 0x6A86 | WrongP1P2 |  |
 | 0x6D00 | InsNotSupported | Instruction not supported |
 | 0x6E00 | ClaNotSupported | Cla not supported |
-| 0xB001 | TxDisplayFail |  |
+| 0xB001 | TxDisplayFail | The content to sign is invalid or cannot be displayed |
 | 0xB002 | AddrDisplayFail |  |
 | 0xB003 | AmountDisplayFail |  |
-| 0xB004 | TxWrongLength |  |
+| 0xB004 | TxWrongLength | The transaction or the message is too long |
 | 0xB005 | TxParsingFail |  |
 | 0xB006 | TxHashFail |  |
-| 0xB007 | BadState |  |
+| 0xB007 | BadState | A command was sent before the ones it depends on |
 | 0xB008 | TxSignFail |  |
-| 0xB009 | KeyDeriveFail |  |
+| 0xB009 | KeyDeriveFail | The key cannot be derived, or the path does not start with `44'/503'` |
 | 0xB00A | VersionParsingFail |  |
-| 0x6e03 | WrongApduLength |  |
-| 0x6A80 | InvalidData |  |
-| 0x6A87 | WrongDataLength |  |
+| 0x6e03 | WrongApduLength | The length of the APDU or of the BIP 32 path is wrong |
+| 0x6A80 | InvalidData | The EIP-712 definition or domain is invalid |
+| 0x6A81 | InvalidString | The name of an EIP-712 struct is not valid UTF-8 |
+| 0x6A87 | WrongDataLength | The length of an EIP-712 value is wrong |
 | 0xB000 | WrongResponseLength |  |
 
 ## Commands

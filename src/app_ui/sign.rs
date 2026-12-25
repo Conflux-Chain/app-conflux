@@ -15,7 +15,7 @@
  *  limitations under the License.
  *****************************************************************************/
 use crate::{
-    app_ui::CFX_ICON,
+    app_ui::{check_fields, CFX_ICON},
     cfx_addr::{cfx_addr_encode, Network},
     handlers::common::Context,
     settings::Settings,
@@ -128,10 +128,12 @@ pub fn ui_display_tx(tx: &Transaction, ctx: &mut Context) -> Result<bool, AppSW>
 pub fn ui_display_personal_message(ctx: &Context) -> Result<bool, AppSW> {
     let msg = core::str::from_utf8(&ctx.raw_tx).map_err(|_| AppSW::TxDisplayFail)?;
 
-    let my_fields = vec![Field {
+    // Not a `vec!`: the message may have left no memory for it
+    let my_fields = [Field {
         name: "Message",
         value: msg,
     }];
+    check_fields(&my_fields)?;
 
     let review: NbglReview = NbglReview::new()
         .titles(
