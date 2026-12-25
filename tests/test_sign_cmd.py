@@ -4,8 +4,7 @@ from application_client.transaction import Transaction
 from application_client.command_sender import ConfluxCommandSender, Errors
 from application_client.response_unpacker import unpack_get_public_key_response, unpack_vrs_response
 from ragger.error import ExceptionRAPDU
-from ragger.navigator import NavIns, NavInsID
-from utils import ROOT_SCREENSHOT_PATH, check_rs_signature_validity, check_rs_prefix_msg_signature_validity
+from utils import SETTING_DISPLAY_DATA, enable_setting, check_rs_signature_validity, check_rs_prefix_msg_signature_validity
 from web3 import Web3
 from cfx_address import Base32Address
 
@@ -51,11 +50,7 @@ def test_sign_tx_short_tx(backend, scenario_navigator, firmware, navigator):
 
     # Enable display of transaction data (NBGL devices only)
     if not firmware.device.startswith("nano"):
-        navigator.navigate([NavInsID.USE_CASE_HOME_SETTINGS,
-                            NavIns(NavInsID.TOUCH, (200, 293)),
-                            NavInsID.USE_CASE_SUB_SETTINGS_EXIT],
-                            screen_change_before_first_instruction=False,
-                            screen_change_after_last_instruction=False)
+        enable_setting(navigator, firmware, SETTING_DISPLAY_DATA)
 
     # Send the sign device instruction.
     # As it requires on-screen validation, the function is asynchronous.
@@ -94,11 +89,7 @@ def test_sign_tx_1gwei(backend, scenario_navigator, firmware, navigator):
 
     # Enable display of transaction data (NBGL devices only)
     if not firmware.device.startswith("nano"):
-        navigator.navigate([NavInsID.USE_CASE_HOME_SETTINGS,
-                            NavIns(NavInsID.TOUCH, (200, 293)),
-                            NavInsID.USE_CASE_SUB_SETTINGS_EXIT],
-                            screen_change_before_first_instruction=False,
-                            screen_change_after_last_instruction=False)
+        enable_setting(navigator, firmware, SETTING_DISPLAY_DATA)
 
     # Send the sign device instruction.
     # As it requires on-screen validation, the function is asynchronous.
@@ -137,11 +128,7 @@ def test_sign_tx_very_big_value(backend, scenario_navigator, firmware, navigator
 
     # Enable display of transaction data (NBGL devices only)
     if not firmware.device.startswith("nano"):
-        navigator.navigate([NavInsID.USE_CASE_HOME_SETTINGS,
-                            NavIns(NavInsID.TOUCH, (200, 293)),
-                            NavInsID.USE_CASE_SUB_SETTINGS_EXIT],
-                            screen_change_before_first_instruction=False,
-                            screen_change_after_last_instruction=False)
+        enable_setting(navigator, firmware, SETTING_DISPLAY_DATA)
 
     # Send the sign device instruction.
     # As it requires on-screen validation, the function is asynchronous.
@@ -180,11 +167,7 @@ def test_sign_tx_xgwei(backend, scenario_navigator, firmware, navigator):
 
     # Enable display of transaction data (NBGL devices only)
     if not firmware.device.startswith("nano"):
-        navigator.navigate([NavInsID.USE_CASE_HOME_SETTINGS,
-                            NavIns(NavInsID.TOUCH, (200, 293)),
-                            NavInsID.USE_CASE_SUB_SETTINGS_EXIT],
-                            screen_change_before_first_instruction=False,
-                            screen_change_after_last_instruction=False)
+        enable_setting(navigator, firmware, SETTING_DISPLAY_DATA)
 
     # Send the sign device instruction.
     # As it requires on-screen validation, the function is asynchronous.
@@ -226,11 +209,7 @@ def test_sign_tx_normal_tx(backend, scenario_navigator, firmware, navigator):
 
     # Enable display of transaction data (NBGL devices only)
     if not firmware.device.startswith("nano"):
-        navigator.navigate([NavInsID.USE_CASE_HOME_SETTINGS,
-                            NavIns(NavInsID.TOUCH, (200, 293)),
-                            NavInsID.USE_CASE_SUB_SETTINGS_EXIT],
-                            screen_change_before_first_instruction=False,
-                            screen_change_after_last_instruction=False)
+        enable_setting(navigator, firmware, SETTING_DISPLAY_DATA)
 
     # Send the sign device instruction.
     # As it requires on-screen validation, the function is asynchronous.
@@ -277,11 +256,7 @@ def test_sign_tx_1559_tx(backend, scenario_navigator, firmware, navigator):
 
     # Enable display of transaction data (NBGL devices only)
     if not firmware.device.startswith("nano"):
-        navigator.navigate([NavInsID.USE_CASE_HOME_SETTINGS,
-                            NavIns(NavInsID.TOUCH, (200, 293)),
-                            NavInsID.USE_CASE_SUB_SETTINGS_EXIT],
-                            screen_change_before_first_instruction=False,
-                            screen_change_after_last_instruction=False)
+        enable_setting(navigator, firmware, SETTING_DISPLAY_DATA)
 
     # Send the sign device instruction.
     # As it requires on-screen validation, the function is asynchronous.
@@ -370,11 +345,7 @@ def test_sign_tx_long_tx(backend, scenario_navigator, firmware, navigator):
     
     # Enable display of transaction data (NBGL devices only)
     if not firmware.device.startswith("nano"):
-        navigator.navigate([NavInsID.USE_CASE_HOME_SETTINGS,
-                            NavIns(NavInsID.TOUCH, (200, 293)),
-                            NavInsID.USE_CASE_SUB_SETTINGS_EXIT],
-                            screen_change_before_first_instruction=False,
-                            screen_change_after_last_instruction=False)
+        enable_setting(navigator, firmware, SETTING_DISPLAY_DATA)
 
     # Send the sign device instruction.
     # As it requires on-screen validation, the function is asynchronous.

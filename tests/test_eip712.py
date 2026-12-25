@@ -5,14 +5,14 @@ from typing import Optional
 import fnmatch
 import os
 
-from ragger.navigator import NavIns, NavInsID
+from ragger.error import ExceptionRAPDU
 from ragger.navigator import NavigateWithScenario
 from ragger.backend import BackendInterface
 
 import application_client.response_parser as ResponseParser
-from application_client.command_sender import ConfluxCommandSender
+from application_client.command_sender import ConfluxCommandSender, Errors
 from application_client.eip712 import InputData
-from utils import recover_message
+from utils import SETTING_BLIND_SIGNING, enable_setting, recover_message, refuse_blind_signing
 
 
 BIP32_PATH = "m/44'/503'/0'/0/0"
@@ -70,9 +70,43 @@ def eip712_new_common(scenario_navigator: NavigateWithScenario,
     if "EIP712Domain" in data["types"].keys():
         assert DEVICE_ADDR == recover_message(data, vrs)
     
-def test_eip712_new(scenario_navigator: NavigateWithScenario, input_file: Path):
+def test_eip712_new(scenario_navigator: NavigateWithScenario, navigator, firmware, input_file: Path):
     filters = None
+    enable_setting(navigator, firmware, SETTING_BLIND_SIGNING)
 
     with open(input_file, encoding="utf-8") as file:
         data = json.load(file)
         eip712_new_common(scenario_navigator, data, filters)
+
+
+def send_simple_mail(backend: BackendInterface) -> ConfluxCommandSender:
+    client = ConfluxCommandSender(backend)
+    with open(f"{eip712_json_path()}/00-simple_mail-data.json", encoding="utf-8") as file:
+        InputData.process_data(client, json.load(file), None)
+    return client
+
+
+def test_eip712_blind_signing_disabled(backend, navigator, firmware, test_name):
+    client = send_simple_mail(backend)
+    with pytest.raises(ExceptionRAPDU) as e:
+        with client.eip712_sign_new(BIP32_PATH):
+            refuse_blind_signing(navigator, firmware, "message", test_name)
+    assert e.value.status == Errors.SW_DENY
+
+
+def test_eip712_refused(backend, scenario_navigator, navigator, firmware):
+    enable_setting(navigator, firmware, SETTING_BLIND_SIGNING)
+    client = send_simple_mail(backend)
+    with pytest.raises(ExceptionRAPDU) as e:
+        with client.eip712_sign_new(BIP32_PATH):
+            scenario_navigator.review_reject_with_warning()
+    assert e.value.status == Errors.SW_DENY
+
+
+# Compares the screens of the review
+def test_eip712_simple_mail_display(backend, scenario_navigator, navigator, firmware):
+    enable_setting(navigator, firmware, SETTING_BLIND_SIGNING)
+    client = send_simple_mail(backend)
+    with client.eip712_sign_new(BIP32_PATH):
+        scenario_navigator.review_approve_with_warning()
+    assert client.response().status == 0x9000

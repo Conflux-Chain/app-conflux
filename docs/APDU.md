@@ -367,6 +367,8 @@ This command has been supported since app version 2.3.0
 The full implementation uses all the JSON data and does all the hashing on the
 device. This command should come last, after all the EIP712 SEND STRUCT DEFINITION & SEND STRUCT IMPLEMENTATION.
 
+The user must have enabled the Blind Signing setting. Otherwise, the device asks them to do so and the command returns `0x6985`.
+
 #### Coding
 
 _Command_

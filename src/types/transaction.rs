@@ -63,6 +63,15 @@ impl Transaction {
     }
 }
 
+/// Checks that nothing is left after decoding: it would be signed without being displayed.
+fn ensure_empty(rest: &[u8]) -> Result<(), Error> {
+    if rest.is_empty() {
+        Ok(())
+    } else {
+        Err(Error::UnexpectedLength)
+    }
+}
+
 impl Decodable for Transaction {
     fn decode(data: &mut &[u8]) -> Result<Self, Error> {
         let first4_bytes: [u8; 4] = match data.get(0..4) {
@@ -74,7 +83,7 @@ impl Decodable for Transaction {
             TX_RLP_PREFIX_2930 => {
                 data.advance(4);
                 let mut data = Header::decode_bytes(data, true)?;
-                Transaction {
+                let tx = Transaction {
                     nonce: u64::decode(&mut data)?,
                     gas_price: Some(U256::decode(&mut data)?),
                     gas: u64::decode(&mut data)?,
@@ -87,12 +96,14 @@ impl Decodable for Transaction {
                     access_list: Some(AccessList::decode(&mut data)?),
                     max_priority_fee_per_gas: None,
                     max_fee_per_gas: None,
-                }
+                };
+                ensure_empty(data)?;
+                tx
             }
             TX_RLP_PREFIX_1559 => {
                 data.advance(4);
                 let mut data = Header::decode_bytes(data, true)?;
-                Transaction {
+                let tx = Transaction {
                     nonce: u64::decode(&mut data)?,
                     max_priority_fee_per_gas: Some(U256::decode(&mut data)?),
                     max_fee_per_gas: Some(U256::decode(&mut data)?),
@@ -105,11 +116,13 @@ impl Decodable for Transaction {
                     data: Bytes::decode(&mut data)?.to_vec(),
                     access_list: Some(AccessList::decode(&mut data)?),
                     gas_price: None,
-                }
+                };
+                ensure_empty(data)?;
+                tx
             }
             _ => {
                 let mut data = Header::decode_bytes(data, true)?;
-                Transaction {
+                let tx = Transaction {
                     nonce: u64::decode(&mut data)?,
                     gas_price: Some(U256::decode(&mut data)?),
                     gas: u64::decode(&mut data)?,
@@ -122,9 +135,12 @@ impl Decodable for Transaction {
                     access_list: None,
                     max_priority_fee_per_gas: None,
                     max_fee_per_gas: None,
-                }
+                };
+                ensure_empty(data)?;
+                tx
             }
         };
+        ensure_empty(data)?;
         Ok(tx)
     }
 }
