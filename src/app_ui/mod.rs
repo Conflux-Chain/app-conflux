@@ -2,6 +2,7 @@ pub mod address;
 pub mod eip712;
 pub mod menu;
 pub mod sign;
+pub mod text;
 
 use crate::AppSW;
 use alloc::vec::Vec;
@@ -9,6 +10,7 @@ use ledger_device_sdk::{
     include_gif,
     nbgl::{Field, NbglGlyph, TagValue},
 };
+use text::is_displayable;
 
 #[cfg(any(ledger_device = "stax", ledger_device = "flex"))]
 pub const CFX_ICON: NbglGlyph = NbglGlyph::from_include(include_gif!("icons/cfx_64.gif", NBGL));
@@ -19,8 +21,9 @@ pub const CFX_ICON: NbglGlyph = NbglGlyph::from_include(include_gif!("icons/cfx_
 
 /// Checks that the SDK can show `fields` holding data chosen by the host.
 ///
-/// The SDK copies the fields to C strings and exits the app if one of them contains a NUL
-/// character or if there is not enough memory. This makes the same allocations beforehand, in a
+/// Their characters must be displayable, see [`text::escape_text`].
+///
+/// The SDK copies the fields to C strings and exits the app if there is not enough memory. This makes the same allocations beforehand, in a
 /// way that can fail, then frees them.
 pub fn check_fields(fields: &[Field]) -> Result<(), AppSW> {
     /// Sizes per field of the lists that the SDK allocates besides the `TagValue`s and the
@@ -31,7 +34,7 @@ pub fn check_fields(fields: &[Field]) -> Result<(), AppSW> {
 
     if fields
         .iter()
-        .any(|f| f.name.contains('\0') || f.value.contains('\0'))
+        .any(|f| !f.name.chars().chain(f.value.chars()).all(is_displayable))
     {
         return Err(AppSW::TxDisplayFail);
     }

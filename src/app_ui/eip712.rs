@@ -1,10 +1,10 @@
 use crate::{
-    app_ui::{check_fields, CFX_ICON},
+    app_ui::{check_fields, text::escape_text, CFX_ICON},
     eip712::{Eip712Context, CIP23_DOMAIN_TYPE_NAME, EIP712_DOMAIN_TYPE_NAME},
     AppSW,
 };
-use alloc::{format, vec::Vec};
-use ledger_device_sdk::nbgl::{Field, NbglReview};
+use alloc::{borrow::Cow, format, vec::Vec};
+use ledger_device_sdk::nbgl::{Field, NbglReview, TransactionType};
 use ledger_rust_eip712::{parser, utils::ensure_heap};
 
 pub fn ui_display_712_message(ctx: &Eip712Context) -> Result<bool, AppSW> {
@@ -33,17 +33,21 @@ pub fn ui_display_712_message(ctx: &Eip712Context) -> Result<bool, AppSW> {
         value: domain_type_name,
     });
 
-    if let Some(name) = ctx.eip712_domain.name.as_ref() {
+    let name = ctx.eip712_domain.name.as_deref().map(escape_text);
+    let name = name.transpose()?;
+    if let Some(s) = name.as_ref() {
         my_fields.push(Field {
             name: "Name",
-            value: name.as_ref(),
+            value: s,
         });
     }
 
-    if let Some(version) = ctx.eip712_domain.version.as_ref() {
+    let version = ctx.eip712_domain.version.as_deref().map(escape_text);
+    let version = version.transpose()?;
+    if let Some(s) = version.as_ref() {
         my_fields.push(Field {
             name: "Version",
-            value: version.as_ref(),
+            value: s,
         });
     }
 
@@ -92,8 +96,13 @@ pub fn ui_display_712_message(ctx: &Eip712Context) -> Result<bool, AppSW> {
         .iter()
         .map(|v| v.value.as_slice());
 
-    let fields = parser::build_ui_fields(&type_schema, &mut data_iter, "")
+    let mut fields = parser::build_ui_fields(&type_schema, &mut data_iter, "")
         .map_err(|_| AppSW::TxDisplayFail)?;
+    for field in &mut fields {
+        if let Cow::Owned(escaped) = escape_text(&field.value)? {
+            field.value = Cow::Owned(escaped);
+        }
+    }
 
     // Does not allocate: there is at most one displayed field per received value
     my_fields.extend(fields.iter().map(|f| Field {
@@ -108,6 +117,7 @@ pub fn ui_display_712_message(ctx: &Eip712Context) -> Result<bool, AppSW> {
             "Blind signing required",
             "Accept risk and sign message",
         )
+        .tx_type(TransactionType::Message)
         .blind()
         .glyph(&CFX_ICON);
 

@@ -15,7 +15,7 @@
  *  limitations under the License.
  *****************************************************************************/
 use crate::{
-    app_ui::{check_fields, CFX_ICON},
+    app_ui::{check_fields, text::message_field, CFX_ICON},
     cfx_addr::{cfx_addr_encode, Network},
     handlers::common::Context,
     settings::Settings,
@@ -25,7 +25,7 @@ use crate::{
 
 use alloc::{format, vec};
 use alloy_primitives::hex;
-use ledger_device_sdk::nbgl::{Field, NbglChoice, NbglReview, PageIndex};
+use ledger_device_sdk::nbgl::{Field, NbglChoice, NbglReview, PageIndex, TransactionType};
 
 /// Displays a transaction and returns true if user approved it.
 ///
@@ -74,16 +74,21 @@ pub fn ui_display_tx(tx: &Transaction, ctx: &mut Context) -> Result<bool, AppSW>
         });
     }
 
-    // If data is not empty, add it to the review fields
-    let data_str = format!("0x{}", hex::encode(tx.data.clone()).to_uppercase());
+    let settings: Settings = Default::default();
+
+    // If data is not empty, add it to the review fields. If the second setting switch is
+    // disabled, only tell that there is some.
+    let data_str = if settings.get_element(1)? == 0 {
+        format!("Hidden ({} bytes)", tx.data.len())
+    } else {
+        format!("0x{}", hex::encode(tx.data.clone()).to_uppercase())
+    };
     if !tx.data.is_empty() {
         my_fields.push(Field {
             name: "Data",
             value: data_str.as_str(),
         });
     }
-
-    let settings: Settings = Default::default();
 
     if !fully_decoded && settings.get_element(0)? == 0 {
         let confirmed = NbglChoice::new().show(
@@ -116,22 +121,16 @@ pub fn ui_display_tx(tx: &Transaction, ctx: &mut Context) -> Result<bool, AppSW>
         review = review.blind();
     }
 
-    // If second setting switch is disabled do not display the transaction data
-    if settings.get_element(1)? == 0 && !tx.data.is_empty() {
-        let field_len = my_fields.len() - 1;
-        Ok(review.show(&my_fields[0..field_len]))
-    } else {
-        Ok(review.show(&my_fields))
-    }
+    Ok(review.show(&my_fields))
 }
 
 pub fn ui_display_personal_message(ctx: &Context) -> Result<bool, AppSW> {
-    let msg = core::str::from_utf8(&ctx.raw_tx).map_err(|_| AppSW::TxDisplayFail)?;
+    let (name, message) = message_field(&ctx.raw_tx)?;
 
     // Not a `vec!`: the message may have left no memory for it
     let my_fields = [Field {
-        name: "Message",
-        value: msg,
+        name,
+        value: &message,
     }];
     check_fields(&my_fields)?;
 
@@ -141,6 +140,7 @@ pub fn ui_display_personal_message(ctx: &Context) -> Result<bool, AppSW> {
             "This is a personal message",
             "Sign message",
         )
+        .tx_type(TransactionType::Message)
         .glyph(&CFX_ICON);
 
     Ok(review.show(&my_fields))
