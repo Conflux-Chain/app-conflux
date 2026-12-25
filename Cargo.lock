@@ -270,6 +270,7 @@ dependencies = [
  "alloy-primitives",
  "alloy-rlp",
  "bigdecimal",
+ "bytes",
  "k256",
  "ledger-rust-eip712",
  "ledger_device_sdk",
@@ -603,9 +604,9 @@ dependencies = [
 
 [[package]]
 name = "include_gif"
-version = "1.3.2"
+version = "1.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ea4eb136482331643291b2e5a41246e3df97d86076cda428dd0b65098a6309be"
+checksum = "170bf19b7ff61254db41a2c3af0e84f26dfcdf34026ebfe6c46cd2fc7534c900"
 dependencies = [
  "flate2",
  "gif",
@@ -676,9 +677,9 @@ dependencies = [
 
 [[package]]
 name = "ledger_device_sdk"
-version = "1.36.0"
+version = "1.48.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6b18ab2ba8ba9a6fb622f3eb0694f9759e062b026b6d60e2c4e1f0255b427fbb"
+checksum = "3e1ae938dc26f26ae105fa5d6b7c6bf65b034a2680289910718e12ff1df1617c"
 dependencies = [
  "const-zero",
  "include_gif",
@@ -692,9 +693,9 @@ dependencies = [
 
 [[package]]
 name = "ledger_secure_sdk_sys"
-version = "1.16.2"
+version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cd7424fb1da714f47453c65a58ca4144fa576e91563c860522b31db4c6868408"
+checksum = "6bf78deb6f15e40b4a92779980de5cf03935b2a4342ba3920e1ac437316a89e8"
 dependencies = [
  "bindgen",
  "cc",

@@ -49,7 +49,7 @@ pub fn cfx_addr_encode(raw: &[u8], network: Network) -> Result<String, EncodingE
     // Convert checksum to string
     let checksum_str: String = (0..8)
         .rev()
-        .map(|i| CHARSET[((checksum >> (i * 5)) & 31) as usize] as char)
+        .map(|i| CHARSET[((checksum >> (i * 5)) & 31) as usize])
         .collect();
 
     let cfx_base32_addr = [&prefix, ":", &payload_str, &checksum_str].concat();

@@ -5,12 +5,17 @@ authors = ["Conflux Foundation"]
 edition = "2021"
 
 [dependencies]
-ledger_device_sdk = "1.36.0"
+ledger_device_sdk = "1.48.3"
 k256 = { version = "0.13.4", default-features = false, features = ["ecdsa"] }
 bigdecimal = { version = "0.4.10", default-features = false }
 ledger-rust-eip712 = { git = "https://github.com/Conflux-Chain/ledger-rust-eip712.git", rev = "6e12c3f", default-features = false }
 alloy-primitives = { git = "https://github.com/Conflux-Chain/alloy-rs-core.git", rev = "bbbfea7", default-features = false, features = ["rlp"] }
 alloy-rlp = { git = "https://github.com/Conflux-Chain/rlp.git", rev = "0082477", default-features = false, features = ["derive"] }
+
+# Nano X (thumbv6m) has no atomic compare-and-swap, which `bytes` needs: use its portable-atomic
+# fallback. Our forks enable it for `target_os = "nanox"` only, which the built-in triples do not set.
+[target.'cfg(not(target_has_atomic = "ptr"))'.dependencies]
+bytes = { git = "https://github.com/Conflux-Chain/bytes.git", rev = "00bc7c3", default-features = false, features = ["extra-platforms"] }
 
 [profile.release]
 opt-level = 'z'
@@ -25,6 +30,7 @@ curve = ["secp256k1"]
 flags = "0"
 path = ["44'/503'"]
 name = "Conflux"
+builtin_target = true
 
 [package.metadata.ledger.nanox]
 icon = "icons/cfx_14.gif"
@@ -42,4 +48,4 @@ icon = "icons/cfx_40.gif"
 icon = "icons/cfx_32.png"
 
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("apex_p", "stax", "flex", "nanos", "nanox", "nanosplus"))'] }
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(ledger_device, values("apex_p", "stax", "flex", "nanox", "nanosplus"))'] }
