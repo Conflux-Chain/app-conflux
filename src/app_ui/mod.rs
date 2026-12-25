@@ -4,11 +4,11 @@ pub mod menu;
 pub mod sign;
 pub mod text;
 
-use crate::AppSW;
-use alloc::vec::Vec;
+use crate::{settings::Settings, AppSW};
+use alloc::{format, vec::Vec};
 use ledger_device_sdk::{
     include_gif,
-    nbgl::{Field, NbglGlyph, TagValue},
+    nbgl::{Field, NbglChoice, NbglGlyph, NbglHomeAndSettings, PageIndex, TagValue},
 };
 use text::is_displayable;
 
@@ -18,6 +18,35 @@ pub const CFX_ICON: NbglGlyph = NbglGlyph::from_include(include_gif!("icons/cfx_
 pub const CFX_ICON: NbglGlyph = NbglGlyph::from_include(include_gif!("icons/cfx_14.gif", NBGL));
 #[cfg(ledger_device = "apex_p")]
 pub const CFX_ICON: NbglGlyph = NbglGlyph::from_include(include_gif!("icons/cfx_48.png", NBGL));
+
+/// Checks that the user has enabled blind signing. If not, tells them that `item`, e.g.
+/// "transaction", requires it, and offers to go to the settings.
+pub fn ensure_blind_signing_enabled(
+    home: &mut NbglHomeAndSettings,
+    item: &str,
+) -> Result<bool, AppSW> {
+    let settings: Settings = Default::default();
+    if settings.get_element(0)? != 0 {
+        return Ok(true);
+    }
+
+    let go_to_settings = NbglChoice::new().show(
+        &format!("This {} cannot be clear-signed", item),
+        &format!(
+            "Enable blind signing in the settings to sign this {}.",
+            item
+        ),
+        "Go to settings",
+        &format!("Reject {}", item),
+    );
+    home.set_start_page(if go_to_settings {
+        PageIndex::Settings(0)
+    } else {
+        PageIndex::Home
+    });
+
+    Ok(false)
+}
 
 /// Checks that the SDK can show `fields` holding data chosen by the host.
 ///

@@ -15,7 +15,7 @@
  *  limitations under the License.
  *****************************************************************************/
 use crate::{
-    app_ui::{check_fields, text::message_field, CFX_ICON},
+    app_ui::{check_fields, ensure_blind_signing_enabled, text::message_field, CFX_ICON},
     cfx_addr::{cfx_addr_encode, Network},
     handlers::common::Context,
     settings::Settings,
@@ -25,7 +25,7 @@ use crate::{
 
 use alloc::{format, vec};
 use alloy_primitives::hex;
-use ledger_device_sdk::nbgl::{Field, NbglChoice, NbglReview, PageIndex, TransactionType};
+use ledger_device_sdk::nbgl::{Field, NbglReview, PageIndex, TransactionType};
 
 /// Displays a transaction and returns true if user approved it.
 ///
@@ -90,22 +90,10 @@ pub fn ui_display_tx(tx: &Transaction, ctx: &mut Context) -> Result<bool, AppSW>
         });
     }
 
-    if !fully_decoded && settings.get_element(0)? == 0 {
-        let confirmed = NbglChoice::new().show(
-            "This transaction cannot be clear-signed",
-            "Enable blind signing in the settings to sign this transaction.",
-            "Go to settings",
-            "Reject transaction",
-        );
-
-        if confirmed {
-            ctx.home.set_start_page(PageIndex::Settings(0));
-        }
-
+    if !fully_decoded && !ensure_blind_signing_enabled(&mut ctx.home, "transaction")? {
         return Ok(false);
-    } else {
-        ctx.home.set_start_page(PageIndex::Home);
     }
+    ctx.home.set_start_page(PageIndex::Home);
 
     // Create NBGL review. Maximum number of fields and string buffer length can be customised
     // with constant generic parameters of NbglReview. Default values are 32 and 1024 respectively.

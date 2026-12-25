@@ -19,7 +19,7 @@ use ledger_device_sdk::{io::Comm, nbgl::NbglHomeAndSettings};
 
 pub fn ui_menu_main(_: &mut Comm) -> NbglHomeAndSettings {
     let settings_strings = [
-        ["Blind Signing", "Enable transaction blind signing."],
+        ["Blind Signing", "Enable blind signing."],
         ["Display Data", "Allow display of transaction data."],
     ];
     let mut settings: Settings = Default::default();

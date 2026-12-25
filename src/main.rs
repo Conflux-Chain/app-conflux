@@ -153,7 +153,7 @@ fn handle_apdu(
             reset_on_error(result, eip712_ctx)
         }
         Instruction::Sign712 => {
-            let result = handler_sign_712(comm, eip712_ctx);
+            let result = handler_sign_712(comm, eip712_ctx, &mut ctx.home);
             reset_on_error(result, eip712_ctx)
         }
     }

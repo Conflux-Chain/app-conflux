@@ -1,13 +1,16 @@
 use crate::{
-    app_ui::{check_fields, text::escape_text, CFX_ICON},
+    app_ui::{check_fields, ensure_blind_signing_enabled, text::escape_text, CFX_ICON},
     eip712::{Eip712Context, CIP23_DOMAIN_TYPE_NAME, EIP712_DOMAIN_TYPE_NAME},
     AppSW,
 };
 use alloc::{borrow::Cow, format, vec::Vec};
-use ledger_device_sdk::nbgl::{Field, NbglReview, TransactionType};
+use ledger_device_sdk::nbgl::{Field, NbglHomeAndSettings, NbglReview, PageIndex, TransactionType};
 use ledger_rust_eip712::{parser, utils::ensure_heap};
 
-pub fn ui_display_712_message(ctx: &Eip712Context) -> Result<bool, AppSW> {
+pub fn ui_display_712_message(
+    ctx: &Eip712Context,
+    home: &mut NbglHomeAndSettings,
+) -> Result<bool, AppSW> {
     // Nothing to sign if the message was not received
     let primary_type = ctx.current_root_struct.as_ref().ok_or(AppSW::BadState)?;
 
@@ -110,6 +113,11 @@ pub fn ui_display_712_message(ctx: &Eip712Context) -> Result<bool, AppSW> {
         value: f.value.as_ref(),
     }));
     check_fields(&my_fields)?;
+
+    if !ensure_blind_signing_enabled(home, "message")? {
+        return Ok(false);
+    }
+    home.set_start_page(PageIndex::Home);
 
     let review: NbglReview = NbglReview::new()
         .titles(
