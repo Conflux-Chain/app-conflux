@@ -15,7 +15,7 @@
  *  limitations under the License.
  *****************************************************************************/
 use crate::{
-    app_ui::CFX_ICON,
+    app_ui::{check_fields, CFX_ICON},
     cfx_addr::{cfx_addr_encode, Network},
     handlers::common::Context,
     settings::Settings,
@@ -132,6 +132,7 @@ pub fn ui_display_personal_message(ctx: &Context) -> Result<bool, AppSW> {
         name: "Message",
         value: msg,
     }];
+    check_fields(&my_fields)?;
 
     let review: NbglReview = NbglReview::new()
         .titles(

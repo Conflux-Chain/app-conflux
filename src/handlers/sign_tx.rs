@@ -42,6 +42,11 @@ pub fn handler_sign_tx(
     // Next chunks, append data to raw_tx and return or parse
     // the transaction if it is the last chunk.
     } else {
+        // The path must have been received first
+        if ctx.path.is_empty() {
+            return Err(AppSW::BadState);
+        }
+
         if ctx.raw_tx.len() + data.len() > MAX_TRANSACTION_LEN {
             return Err(AppSW::TxWrongLength);
         }

@@ -27,7 +27,8 @@ impl Context {
     }
     // Implement reset for TxInfo
     pub fn reset(&mut self) {
-        self.raw_tx.clear();
+        // Replace the buffer instead of clearing it, to give its memory back
+        self.raw_tx = Vec::new();
         self.path = Default::default();
         self.review_finished = false;
     }

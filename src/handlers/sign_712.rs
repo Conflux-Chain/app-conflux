@@ -3,7 +3,7 @@ use crate::{
     bip32_path::Bip32Path,
     eip712::{
         types::{Eip712FieldDefinition, Eip712FieldValue},
-        utils::parse_utf8_string,
+        utils::{ensure_heap, parse_utf8_string},
         Eip712Context, CIP23_DOMAIN_TYPE_NAME, EIP712_DOMAIN_TYPE_NAME,
     },
     handlers::sign_and_send,
@@ -13,12 +13,17 @@ use crate::{
 use alloc::borrow::ToOwned;
 use ledger_device_sdk::io::Comm;
 
+/// Memory kept free when storing a part of the message. More than what is allocated for the
+/// content of one APDU.
+const APDU_HEAP_MARGIN: usize = 1024;
+
 pub fn handler_sign_712_struct_definition(
     comm: &mut Comm,
     is_struct_name: bool,
     ctx: &mut Eip712Context,
 ) -> Result<(), AppSW> {
     let data = comm.get_data().map_err(|_| AppSW::WrongApduLength)?;
+    ensure_heap(APDU_HEAP_MARGIN).map_err(|_| AppSW::TxWrongLength)?;
 
     if is_struct_name {
         if ctx.current_struct_name.is_none() {
@@ -37,6 +42,9 @@ pub fn handler_sign_712_struct_definition(
 
         let field_definition =
             Eip712FieldDefinition::from_bytes(data).map_err(|_| AppSW::InvalidData)?;
+        ctx.current_struct_fields
+            .try_reserve(1)
+            .map_err(|_| AppSW::TxWrongLength)?;
         ctx.current_struct_fields.push(field_definition);
     }
 
@@ -51,6 +59,11 @@ pub fn handler_sign_712_struct_impl(
     ctx: &mut Eip712Context,
 ) -> Result<(), AppSW> {
     let data = comm.get_data().map_err(|_| AppSW::WrongApduLength)?;
+    ensure_heap(APDU_HEAP_MARGIN).map_err(|_| AppSW::TxWrongLength)?;
+    ctx.current_struct_field_values
+        .try_reserve(1)
+        .map_err(|_| AppSW::TxWrongLength)?;
+
     match data_type {
         p2_eip712_struct_impl::ROOT_STRUCT => {
             ctx.complete_one_struct_def();
@@ -77,6 +90,10 @@ pub fn handler_sign_712_struct_impl(
             });
         }
         p2_eip712_struct_impl::STRUCT_FIELD => {
+            ctx.field_data
+                .try_reserve(data.len())
+                .map_err(|_| AppSW::TxWrongLength)?;
+
             if ctx.rest_len_to_read == 0 {
                 if data.len() < 2 {
                     return Err(AppSW::WrongDataLength);
@@ -104,11 +121,14 @@ pub fn handler_sign_712_struct_impl(
             }
 
             if !more {
-                // ctx.rest_len_to_read should be zero here
+                // The value must have been received entirely
+                if ctx.rest_len_to_read != 0 {
+                    return Err(AppSW::WrongDataLength);
+                }
+                let mut field_data = core::mem::take(&mut ctx.field_data);
+                field_data.shrink_to_fit();
                 ctx.current_struct_field_values
-                    .push(Eip712FieldValue::from_bytes(ctx.field_data.to_owned()));
-                ctx.field_data.clear();
-                ctx.rest_len_to_read = 0;
+                    .push(Eip712FieldValue::from_bytes(field_data));
             }
         }
         _ => {
@@ -120,6 +140,10 @@ pub fn handler_sign_712_struct_impl(
 }
 
 pub fn handler_sign_712(comm: &mut Comm, ctx: &mut Eip712Context) -> Result<(), AppSW> {
+    // Retrieve the BIP32 path first: an invalid one must not be found after the review
+    let data = comm.get_data().map_err(|_| AppSW::WrongApduLength)?;
+    let path: Bip32Path = data.try_into()?;
+
     let message_reviewed = ui_display_712_message(ctx)?;
     if !message_reviewed {
         ctx.reset();
@@ -139,9 +163,6 @@ pub fn handler_sign_712(comm: &mut Comm, ctx: &mut Eip712Context) -> Result<(), 
     // reset the context
     ctx.reset();
 
-    // retrieve bip path
-    let data = comm.get_data().map_err(|_| AppSW::WrongApduLength)?;
-    let path: Bip32Path = data.try_into()?;
     // sign
     sign_and_send(comm, &path, message_hash.as_slice())?;
 

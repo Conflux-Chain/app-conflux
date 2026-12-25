@@ -3,6 +3,16 @@ pub const ADDRRESS_BYTES_LEN: usize = 20;
 pub const HASH_BYTES_LEN: usize = 32;
 
 /**
+ * Maximum number of derivations in a BIP32 path.
+ */
+pub const MAX_BIP32_PATH_LEN: usize = 10;
+
+/**
+ * Only path prefix the app may derive keys from: `44'/503'`, as declared in `Cargo.toml`.
+ */
+pub const BIP32_PATH_PREFIX: [u32; 2] = [0x8000_0000 | 44, 0x8000_0000 | 503];
+
+/**
  * Maximum transaction length (bytes).
  */
 pub const MAX_TRANSACTION_LEN: usize = 765;
