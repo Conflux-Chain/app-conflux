@@ -417,3 +417,35 @@ def test_sign_tx_refused(backend, scenario_navigator):
     # Assert that we have received a refusal
     assert e.value.status == Errors.SW_DENY
     assert len(e.value.data) == 0
+
+
+# The max gas fee shown on screen is price * gas. If the product does not fit in
+# 256 bits the app must refuse to sign.
+@pytest.mark.parametrize("fee_fields", [
+    pytest.param({"gasPrice": 2**241 + 10**10}, id="legacy"),
+    pytest.param({"maxFeePerGas": 2**241, "maxPriorityFeePerGas": 2**241, "accessList": []}, id="1559"),
+])
+def test_sign_tx_gas_fee_overflow(backend, fee_fields):
+    client = ConfluxCommandSender(backend)
+    path: str = "m/44'/503'/0'/0/0"
+
+    # Plain transfer without data, so blind signing is not required
+    transaction = Transaction(
+        to=Base32Address(TARGET_ADDRESS, network_id=MAIN_NET_ID),
+        value=1,
+        nonce=1,
+        gas=2**15,
+        storageLimit=0,
+        epochHeight=1,
+        chainId=MAIN_NET_ID,
+        data=b"",
+        **fee_fields
+    ).serialize()
+
+    with pytest.raises(ExceptionRAPDU) as e:
+        with client.sign_tx(path=path, transaction=transaction):
+            # Rejected before any review screen is displayed
+            pass
+
+    assert e.value.status == Errors.SW_TX_DISPLAY_FAIL
+    assert len(e.value.data) == 0

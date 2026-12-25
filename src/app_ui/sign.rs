@@ -43,7 +43,9 @@ pub fn ui_display_tx(tx: &Transaction, ctx: &mut Context) -> Result<bool, AppSW>
     let network = Network::from_network_id(tx.chain_id);
     let to_str = cfx_addr_encode(tx.to.as_slice(), network).map_err(|_e| AppSW::AddrDisplayFail)?;
 
-    let fee_str = cfx_str(&tx.max_gas_fee()).ok_or(AppSW::TxDisplayFail)?;
+    // Refuse to sign when the fee overflows: it cannot be displayed truthfully
+    let max_gas_fee = tx.max_gas_fee().ok_or(AppSW::TxDisplayFail)?;
+    let fee_str = cfx_str(&max_gas_fee).ok_or(AppSW::TxDisplayFail)?;
     let fee_with_unit = format!("{} CFX", fee_str);
 
     // Define transaction review fields

@@ -38,15 +38,16 @@ pub struct Transaction {
 }
 
 impl Transaction {
-    pub fn max_gas_fee(&self) -> U256 {
-        let gas = U256::from(self.gas);
-        if let Some(gas_price) = self.gas_price {
-            gas_price * gas
-        } else if let Some(max_fee_per_gas) = self.max_fee_per_gas {
-            max_fee_per_gas * gas
-        } else {
-            U256::ZERO
-        }
+    /// Maximum gas fee the sender may be charged, in Drip.
+    ///
+    /// Returns `None` if `price * gas` does not fit in 256 bits, since `U256`
+    /// multiplication wraps silently on overflow.
+    pub fn max_gas_fee(&self) -> Option<U256> {
+        let price = self
+            .gas_price
+            .or(self.max_fee_per_gas)
+            .unwrap_or(U256::ZERO);
+        price.checked_mul(U256::from(self.gas))
     }
 
     pub fn max_storage_fee(&self) -> U256 {
