@@ -103,7 +103,9 @@ def test_sign_tx_extra_data(backend, transaction):
     (b"pay 1\x00000 CFX", "nul"),
     # Text with characters which are missing from the fonts of the devices
     ("\u8f6c\u8d26 100 CFX \u7ed9 Bob\nCafé".encode(), "unicode"),
-], ids=["hash", "nul", "unicode"])
+    # Text which looks like the escaped form of other characters
+    (rb"Bob\u{e9} \t C:\dir", "backslash"),
+], ids=["hash", "nul", "unicode", "backslash"])
 def test_sign_message_not_ascii(backend, scenario_navigator, message, name):
     client = ConfluxCommandSender(backend)
     public_key = get_public_key(client)
@@ -125,9 +127,10 @@ def test_sign_eth_message(backend, scenario_navigator):
 def test_sign_eip712_not_ascii(backend, scenario_navigator, navigator, firmware):
     enable_setting(navigator, firmware, SETTING_BLIND_SIGNING)
     define(backend, DOMAIN, field(STRING, b"name"))
-    define(backend, b"Test", field(STRING, b"text"), field(STRING, b"nul"))
+    define(backend, b"Test", field(STRING, b"text"), field(STRING, b"nul"), field(STRING, b"backslash"))
     implement(backend, DOMAIN, "Café".encode())
-    implement(backend, b"Test", "\u8f6c\u8d26 100 CFX".encode(), b"pay 1\x00000 CFX")
+    implement(backend, b"Test", "\u8f6c\u8d26 100 CFX".encode(), b"pay 1\x00000 CFX",
+              rb"Bob\u{e9}")
     with ConfluxCommandSender(backend).eip712_sign_new(PATH):
         scenario_navigator.review_approve_with_warning()
     assert backend.last_async_response.status == 0x9000

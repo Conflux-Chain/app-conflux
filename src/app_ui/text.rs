@@ -8,14 +8,20 @@ pub fn is_displayable(c: char) -> bool {
     c == '\n' || c == ' ' || c.is_ascii_graphic()
 }
 
-/// Returns `text` with the characters that a device cannot show escaped, e.g. as `\u{e9}`, so that
-/// none of them is hidden from the user.
+/// Whether [`escape_text`] keeps `c` as it is. Backslashes are escaped too: otherwise, a text which
+/// contains `\u{e9}` would look the same as one which contains the character it stands for.
+fn is_kept(c: char) -> bool {
+    is_displayable(c) && c != '\\'
+}
+
+/// Returns `text` with backslashes and the characters that a device cannot show escaped, e.g. as
+/// `\\` and `\u{e9}`, so that none is hidden from the user and different texts look different.
 pub fn escape_text(text: &str) -> Result<Cow<'_, str>, AppSW> {
-    if text.chars().all(is_displayable) {
+    if text.chars().all(is_kept) {
         return Ok(Cow::Borrowed(text));
     }
 
-    let char_len = |c: char| match is_displayable(c) {
+    let char_len = |c: char| match is_kept(c) {
         true => 1,
         false => c.escape_default().len(),
     };
@@ -24,7 +30,7 @@ pub fn escape_text(text: &str) -> Result<Cow<'_, str>, AppSW> {
         .try_reserve_exact(text.chars().map(char_len).sum())
         .map_err(|_| AppSW::TxWrongLength)?;
     for c in text.chars() {
-        if is_displayable(c) {
+        if is_kept(c) {
             escaped.push(c);
         } else {
             escaped.extend(c.escape_default());
