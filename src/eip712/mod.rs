@@ -55,7 +55,7 @@ impl Eip712Context {
             return;
         }
         let name = self.current_struct_name.take().unwrap();
-        let fields = self.current_struct_fields.drain(..).collect();
+        let fields = core::mem::take(&mut self.current_struct_fields);
         self.struct_definitions.insert(name, fields);
     }
 
@@ -73,7 +73,7 @@ impl Eip712Context {
 
         // If we already have a struct name and fields, we should finalize the previous struct
         let name = self.current_root_struct.take().unwrap();
-        let field_values: Vec<_> = self.current_struct_field_values.drain(..).collect();
+        let field_values: Vec<_> = core::mem::take(&mut self.current_struct_field_values);
 
         if field_defs.len() != field_values.len() {
             return Err(format!(
@@ -113,7 +113,7 @@ impl Eip712Context {
             return Err("no primary type");
         }
         let primary_type = self.current_root_struct.take().unwrap();
-        let field_values: Vec<_> = self.current_struct_field_values.drain(..).collect();
+        let field_values: Vec<_> = core::mem::take(&mut self.current_struct_field_values);
         let mut data_iter = field_values.into_iter().map(|v| v.value);
 
         eip712_signing_hash(

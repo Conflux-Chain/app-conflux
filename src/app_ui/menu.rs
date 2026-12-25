@@ -32,5 +32,6 @@ pub fn ui_menu_main(_: &mut Comm) -> NbglHomeAndSettings {
             env!("CARGO_PKG_VERSION"),
             env!("CARGO_PKG_AUTHORS"),
         )
-        .settings(settings.get_mut(), &settings_strings)
+        // SAFETY: this is the only reference to the settings storage kept by the screen.
+        .nvm_settings(unsafe { settings.get_mut() }, &settings_strings)
 }
