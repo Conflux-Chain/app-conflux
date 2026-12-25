@@ -15,13 +15,6 @@ impl AsRef<[u32]> for Bip32Path {
     }
 }
 
-impl Bip32Path {
-    /// Whether no path has been received yet.
-    pub fn is_empty(&self) -> bool {
-        self.0.is_empty()
-    }
-}
-
 impl TryFrom<&[u8]> for Bip32Path {
     type Error = AppSW;
 

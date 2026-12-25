@@ -101,16 +101,11 @@ pub fn handler_sign_712_struct_impl(
                 let len_bytes = [data[0], data[1]];
                 let total_size = u16::from_be_bytes(len_bytes) as usize;
                 let curr_data_size = data.len() - 2;
-                let size_to_copy = if total_size > curr_data_size {
-                    curr_data_size
-                } else {
-                    total_size
-                };
-                let field_value = &data[2..2 + size_to_copy];
-                ctx.field_data.extend_from_slice(field_value);
-                if size_to_copy < total_size {
-                    ctx.rest_len_to_read = total_size - size_to_copy;
+                if total_size < curr_data_size {
+                    return Err(AppSW::WrongDataLength);
                 }
+                ctx.field_data.extend_from_slice(&data[2..]);
+                ctx.rest_len_to_read = total_size - curr_data_size;
             } else {
                 let curr_data_size = data.len();
                 if ctx.rest_len_to_read < curr_data_size {
@@ -120,11 +115,12 @@ pub fn handler_sign_712_struct_impl(
                 ctx.rest_len_to_read -= curr_data_size;
             }
 
+            // More chunks must follow if and only if the value is not complete
+            if more != (ctx.rest_len_to_read != 0) {
+                return Err(AppSW::WrongDataLength);
+            }
+
             if !more {
-                // The value must have been received entirely
-                if ctx.rest_len_to_read != 0 {
-                    return Err(AppSW::WrongDataLength);
-                }
                 let mut field_data = core::mem::take(&mut ctx.field_data);
                 field_data.shrink_to_fit();
                 ctx.current_struct_field_values

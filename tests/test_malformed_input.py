@@ -4,6 +4,7 @@ import struct
 import pytest
 from ragger.bip import pack_derivation_path
 from ragger.error import ExceptionRAPDU
+from ragger.navigator import NavInsID
 
 from application_client.command_sender import CLA, P1, P2, ConfluxCommandSender, Errors, InsType
 from application_client.response_unpacker import unpack_get_app_name_response
@@ -93,6 +94,41 @@ def test_sign_without_path(backend, ins):
     assert_alive(backend)
 
 
+SIGN_COMMANDS = [InsType.SIGN_TX, InsType.PERSONAL_SIGN, InsType.ETH_PERSONAL_SIGN]
+
+
+# A request can only be continued by the command which started it
+@pytest.mark.parametrize("ins", SIGN_COMMANDS)
+def test_sign_continued_by_another_command(backend, ins):
+    for other in SIGN_COMMANDS:
+        if other != ins:
+            assert send(backend, ins, P1.P1_START, P2.P2_MORE, PATH) == 0x9000
+            assert send(backend, other, 1, P2.P2_LAST, b"abcde") == Errors.SW_BAD_STATE
+            # The first request is forgotten
+            assert send(backend, ins, 1, P2.P2_LAST, b"abcde") == Errors.SW_BAD_STATE
+
+
+# A request cannot be continued once it is reviewed, nor its path used for another one
+def test_sign_after_review(backend, scenario_navigator, navigator, firmware):
+    assert send(backend, InsType.ETH_PERSONAL_SIGN, P1.P1_START, P2.P2_MORE, PATH) == 0x9000
+    with backend.exchange_async(CLA, InsType.ETH_PERSONAL_SIGN, 1, P2.P2_LAST, b"Hello"):
+        scenario_navigator.review_approve(do_comparison=False)
+    # Commands are refused while the result of the review is shown: dismiss it
+    is_nano = firmware.device.startswith("nano")
+    navigator.navigate([NavInsID.BOTH_CLICK if is_nano else NavInsID.USE_CASE_STATUS_DISMISS],
+                       screen_change_before_first_instruction=False,
+                       screen_change_after_last_instruction=False)
+    for ins in SIGN_COMMANDS:
+        assert send(backend, ins, 1, P2.P2_LAST, b"abcde") == Errors.SW_BAD_STATE
+
+
+def test_sign_after_error(backend):
+    assert send(backend, InsType.SIGN_TX, P1.P1_START, P2.P2_MORE, PATH) == 0x9000
+    assert send(backend, InsType.SIGN_TX, 1, P2.P2_LAST, b"abcde") == Errors.SW_TX_PARSING_FAIL
+    for ins in SIGN_COMMANDS:
+        assert send(backend, ins, 1, P2.P2_LAST, b"abcde") == Errors.SW_BAD_STATE
+
+
 @pytest.mark.parametrize("ins", [InsType.PERSONAL_SIGN, InsType.ETH_PERSONAL_SIGN])
 def test_message_too_long(backend, ins):
     assert send(backend, ins, P1.P1_START, P2.P2_MORE, PATH) == 0x9000
@@ -139,11 +175,18 @@ def test_eip712_invalid_type_size(backend, type_id, size):
     assert_alive(backend)
 
 
-def test_eip712_truncated_value(backend):
+@pytest.mark.parametrize("more, data", [
+    # Declares 10 bytes, but sends 3 in a last chunk
+    (0, b"\x00\x0aabc"),
+    # Declares 1 byte and sends it, but announces another chunk
+    (1, b"\x00\x01a"),
+    # Declares 1 byte, but sends 3
+    (0, b"\x00\x01abc"),
+], ids=["too_short", "complete_but_more", "too_long"])
+def test_eip712_wrong_value_length(backend, more, data):
     define(backend, DOMAIN, field(STRING, b"name"))
     implement(backend, DOMAIN)
-    # Declares 10 bytes, but sends 3 in a last chunk
-    status = send(backend, InsType.EIP712_SEND_STRUCT_IMPLEMENTATION, 0, FIELD, b"\x00\x0aabc")
+    status = send(backend, InsType.EIP712_SEND_STRUCT_IMPLEMENTATION, more, FIELD, data)
     assert status == Errors.SW_WRONG_DATA_LENGTH
     assert_alive(backend)
 
