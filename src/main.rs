@@ -145,11 +145,25 @@ fn handle_apdu(
             handler_personal_sign(comm, *chunk, *more, ctx, true)
         }
         Instruction::Eip712StructDefinition { is_struct_name } => {
-            handler_sign_712_struct_definition(comm, *is_struct_name, eip712_ctx)
+            let result = handler_sign_712_struct_definition(comm, *is_struct_name, eip712_ctx);
+            reset_on_error(result, eip712_ctx)
         }
         Instruction::Eip712StructImplementation { more, data_type } => {
-            handler_sign_712_struct_impl(comm, *more, *data_type, eip712_ctx)
+            let result = handler_sign_712_struct_impl(comm, *more, *data_type, eip712_ctx);
+            reset_on_error(result, eip712_ctx)
         }
-        Instruction::Sign712 => handler_sign_712(comm, eip712_ctx),
+        Instruction::Sign712 => {
+            let result = handler_sign_712(comm, eip712_ctx);
+            reset_on_error(result, eip712_ctx)
+        }
     }
+}
+
+/// Forgets a partially received EIP-712 message after an error, so that it can neither be
+/// continued nor keep its memory.
+fn reset_on_error(result: Result<(), AppSW>, ctx: &mut Eip712Context) -> Result<(), AppSW> {
+    if result.is_err() {
+        ctx.reset();
+    }
+    result
 }

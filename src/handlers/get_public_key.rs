@@ -37,8 +37,10 @@ pub fn handler_get_public_key(
 
     // Extract chain id if display is requested (last 4 bytes are chain id)
     if display {
-        chain_id = u32::from_be_bytes(data[data.len() - 4..].try_into().unwrap());
-        data = &data[..data.len() - 4];
+        let (path_data, chain_id_bytes) =
+            data.split_last_chunk::<4>().ok_or(AppSW::WrongApduLength)?;
+        chain_id = u32::from_be_bytes(*chain_id_bytes);
+        data = path_data;
     }
 
     let path: Bip32Path = data.try_into()?;

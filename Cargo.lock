@@ -665,7 +665,7 @@ dependencies = [
 [[package]]
 name = "ledger-rust-eip712"
 version = "0.1.0"
-source = "git+https://github.com/Conflux-Chain/ledger-rust-eip712.git?rev=514dc7b#514dc7bf40d8bfd6aa13a31a5fbcb28629f2b322"
+source = "git+https://github.com/Conflux-Chain/ledger-rust-eip712.git?rev=d016e59#d016e5917437ea4cf0dbca93c43f6882a83aeafe"
 dependencies = [
  "alloy-dyn-abi",
  "alloy-primitives",

@@ -40,14 +40,8 @@ impl Eip712Context {
     }
 
     pub fn reset(&mut self) {
-        self.current_struct_name = None;
-        self.current_struct_fields.clear();
-        self.struct_definitions.clear();
-        self.current_root_struct = None;
-        self.current_struct_field_values.clear();
-        self.eip712_domain = Default::default();
-        self.field_data.clear();
-        self.rest_len_to_read = 0;
+        // Drop the collections instead of clearing them, to give their memory back
+        *self = Self::new();
     }
 
     pub fn complete_one_struct_def(&mut self) {
@@ -55,7 +49,8 @@ impl Eip712Context {
             return;
         }
         let name = self.current_struct_name.take().unwrap();
-        let fields = core::mem::take(&mut self.current_struct_fields);
+        let mut fields = core::mem::take(&mut self.current_struct_fields);
+        fields.shrink_to_fit();
         self.struct_definitions.insert(name, fields);
     }
 

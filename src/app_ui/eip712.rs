@@ -1,13 +1,16 @@
 use crate::{
-    app_ui::CFX_ICON,
+    app_ui::{check_fields, CFX_ICON},
     eip712::{Eip712Context, CIP23_DOMAIN_TYPE_NAME, EIP712_DOMAIN_TYPE_NAME},
     AppSW,
 };
 use alloc::{format, vec::Vec};
 use ledger_device_sdk::nbgl::{Field, NbglReview};
-use ledger_rust_eip712::parser;
+use ledger_rust_eip712::{parser, utils::ensure_heap};
 
 pub fn ui_display_712_message(ctx: &Eip712Context) -> Result<bool, AppSW> {
+    // Nothing to sign if the message was not received
+    let primary_type = ctx.current_root_struct.as_ref().ok_or(AppSW::BadState)?;
+
     let base_count = 2; // two "Review struct"
     let domain_count = ctx.eip712_domain.name.is_some() as usize
         + ctx.eip712_domain.version.is_some() as usize
@@ -15,7 +18,9 @@ pub fn ui_display_712_message(ctx: &Eip712Context) -> Result<bool, AppSW> {
         + ctx.eip712_domain.verifying_contract.is_some() as usize
         + ctx.eip712_domain.salt.is_some() as usize;
     let field_count = ctx.current_struct_field_values.len();
-    let mut my_fields: Vec<Field> = Vec::with_capacity(base_count + domain_count + field_count);
+    let max_fields = base_count + domain_count + field_count;
+    ensure_heap(max_fields * size_of::<Field>()).map_err(|_| AppSW::TxWrongLength)?;
+    let mut my_fields: Vec<Field> = Vec::with_capacity(max_fields);
 
     let domain_type_name = if ctx.is_cip23_domain() {
         CIP23_DOMAIN_TYPE_NAME
@@ -74,17 +79,10 @@ pub fn ui_display_712_message(ctx: &Eip712Context) -> Result<bool, AppSW> {
         });
     }
 
-    let root_struct_name = ctx
-        .current_root_struct
-        .as_ref()
-        .map(|c| c.as_ref())
-        .unwrap_or("N/A");
     my_fields.push(Field {
         name: "Review struct",
-        value: root_struct_name,
+        value: primary_type,
     });
-
-    let primary_type = ctx.current_root_struct.as_ref().expect("should exist");
 
     let type_schema = parser::build_schema(&ctx.struct_definitions, primary_type)
         .map_err(|_| AppSW::TxDisplayFail)?;
@@ -97,15 +95,12 @@ pub fn ui_display_712_message(ctx: &Eip712Context) -> Result<bool, AppSW> {
     let fields = parser::build_ui_fields(&type_schema, &mut data_iter, "")
         .map_err(|_| AppSW::TxDisplayFail)?;
 
-    my_fields.extend(
-        fields
-            .iter()
-            .map(|f| Field {
-                name: f.name,
-                value: f.value.as_ref(),
-            })
-            .collect::<Vec<_>>(),
-    );
+    // Does not allocate: there is at most one displayed field per received value
+    my_fields.extend(fields.iter().map(|f| Field {
+        name: f.name,
+        value: f.value.as_ref(),
+    }));
+    check_fields(&my_fields)?;
 
     let review: NbglReview = NbglReview::new()
         .titles(

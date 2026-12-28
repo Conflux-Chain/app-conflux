@@ -36,6 +36,7 @@ class InsType(IntEnum):
     SIGN_TX        = 0x03
     PERSONAL_SIGN  = 0x04
     GET_APP_NAME   = 0x05
+    ETH_PERSONAL_SIGN = 0x07
     SIGN_EIP712    = 0x0A
     EIP712_SEND_STRUCT_DEFINITION = 0x0B
     EIP712_SEND_STRUCT_IMPLEMENTATION = 0x0C
@@ -57,6 +58,9 @@ class Errors(IntEnum):
     SW_TX_HASH_FAIL            = 0xB006
     SW_BAD_STATE               = 0xB007
     SW_SIGNATURE_FAIL          = 0xB008
+    SW_KEY_DERIVE_FAIL         = 0xB009
+    SW_INVALID_DATA            = 0x6A80
+    SW_WRONG_DATA_LENGTH       = 0x6A87
 
 def split_message(message: bytes, max_size: int) -> List[bytes]:
     return [message[x:x + max_size] for x in range(0, len(message), max_size)]
