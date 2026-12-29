@@ -16,9 +16,10 @@ pub fn is_user_address(address: &Address) -> bool {
     address_type(address) == 0x10
 }
 
+/// Formats an amount in Drip as a decimal number of CFX, without using the scientific notation.
 pub fn cfx_str(u256: &U256) -> Option<String> {
     let wei_str = u256.to_string();
     let wei = BigDecimal::from_str(&wei_str).ok()?;
     let eth_conversion = BigDecimal::from_i64(10_i64.pow(EXPONENT_SMALLEST_UNIT as u32))?;
-    Some((wei / eth_conversion).to_string())
+    Some((wei / eth_conversion).to_plain_string())
 }
