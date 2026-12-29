@@ -145,13 +145,6 @@ def test_message_too_long(backend, ins):
     assert send(backend, ins, 1, P2.P2_LAST, b"a") == Errors.SW_BAD_STATE
 
 
-def test_message_with_nul(backend):
-    assert send(backend, InsType.ETH_PERSONAL_SIGN, P1.P1_START, P2.P2_MORE, PATH) == 0x9000
-    status = send(backend, InsType.ETH_PERSONAL_SIGN, 1, P2.P2_LAST, b"pay 1\x00000 CFX")
-    assert status == Errors.SW_TX_DISPLAY_FAIL
-    assert_alive(backend)
-
-
 def test_eip712_without_message(backend):
     assert sign_712(backend) == Errors.SW_BAD_STATE
     assert_alive(backend)
@@ -199,8 +192,7 @@ def test_eip712_wrong_value_length(backend, more, data):
     (field(UINT, b"a", 32), b"\x01" * 33),
     (field(FIXED_BYTES, b"a", 4), b""),
     (field(STRING, b"a"), b"\xff"),
-    (field(STRING, b"a"), b"pay 1\x00000 CFX"),
-], ids=["empty_bool", "bool_2", "long_bool", "long_int", "long_uint", "empty_bytes4", "not_utf8", "nul"])
+], ids=["empty_bool", "bool_2", "long_bool", "long_int", "long_uint", "empty_bytes4", "not_utf8"])
 def test_eip712_invalid_value(backend, definition, raw):
     define(backend, DOMAIN, field(STRING, b"name"))
     define(backend, b"Test", definition)

@@ -11,7 +11,7 @@ use crate::{
     AppSW,
 };
 use alloc::borrow::ToOwned;
-use ledger_device_sdk::io::Comm;
+use ledger_device_sdk::{io::Comm, nbgl::NbglHomeAndSettings};
 
 /// Memory kept free when storing a part of the message. More than what is allocated for the
 /// content of one APDU.
@@ -135,12 +135,16 @@ pub fn handler_sign_712_struct_impl(
     Ok(())
 }
 
-pub fn handler_sign_712(comm: &mut Comm, ctx: &mut Eip712Context) -> Result<(), AppSW> {
+pub fn handler_sign_712(
+    comm: &mut Comm,
+    ctx: &mut Eip712Context,
+    home: &mut NbglHomeAndSettings,
+) -> Result<(), AppSW> {
     // Retrieve the BIP32 path first: an invalid one must not be found after the review
     let data = comm.get_data().map_err(|_| AppSW::WrongApduLength)?;
     let path: Bip32Path = data.try_into()?;
 
-    let message_reviewed = ui_display_712_message(ctx)?;
+    let message_reviewed = ui_display_712_message(ctx, home)?;
     if !message_reviewed {
         ctx.reset();
         return Err(AppSW::Deny);
